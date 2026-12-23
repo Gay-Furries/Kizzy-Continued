@@ -23,6 +23,8 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.os.PowerManager.WakeLock
 import com.my.kizzy.data.get_current_data.media.GetCurrentPlayingMedia
@@ -113,7 +115,7 @@ class MediaRpcService : Service() {
         trackEndCheck?.cancel()
         trackEndCheck = null
 
-        val enableTimestamps = Prefs[MEDIA_RPC_ENABLE_TIMESTAMPS, false]
+        val enableTimestamps = Prefs[MEDIA_RPC_ENABLE_TIMESTAMPS, true]
         val playingMedia = getCurrentPlayingMedia { delayMs ->
             // Some players leave their session marked PLAYING without reporting track end.
             // Re-read the session after the track is due to finish instead of clearing blindly.
@@ -156,7 +158,7 @@ class MediaRpcService : Service() {
                 }
                 kizzyRPC.apply {
                     setName(playingMedia.name)
-                    setType(Prefs[Prefs.CUSTOM_ACTIVITY_TYPE, 0])
+                    setType(playingMedia.type ?: 2)
                     setDetails(playingMedia.details)
                     setState(playingMedia.state)
                     setStartTimestamps(if (enableTimestamps) playingMedia.time?.start else null)
@@ -183,20 +185,18 @@ class MediaRpcService : Service() {
     private fun activeSessionsListener(mediaSessions: List<MediaController>?, isEvent: Boolean = true) {
         logger.d("MediaRPC", "Active sessions changed")
 
-        // For some reason, event is occasionally fired before session list is actually updated
-        if (isEvent) runBlocking { delay(1500) }
-
-        if (mediaSessions?.isNotEmpty() == true) {
-            currentMediaController?.unregisterCallback(mediaControllerCallback)
-            currentMediaController = mediaSessionManager.getActiveSessions(ComponentName(this, NotificationListener::class.java)).firstOrNull()
-            currentMediaController?.registerCallback(mediaControllerCallback)
-        } else {
-            currentMediaController?.unregisterCallback(mediaControllerCallback)
-            currentMediaController = null
-        }
-
         scope.coroutineContext.cancelChildren()
-        scope.launch { updatePresence() }
+        scope.launch {
+            // Some players update their session list shortly after sending the event.
+            if (isEvent) delay(1500)
+            val sessions = if (isEvent) mediaSessionManager.getActiveSessions(
+                ComponentName(this@MediaRpcService, NotificationListener::class.java)
+            ) else mediaSessions
+            currentMediaController?.unregisterCallback(mediaControllerCallback)
+            currentMediaController = sessions?.firstOrNull()
+            currentMediaController?.registerCallback(mediaControllerCallback, Handler(Looper.getMainLooper()))
+            updatePresence()
+        }
     }
 
     private inner class MediaControllerCallback: MediaController.Callback() {

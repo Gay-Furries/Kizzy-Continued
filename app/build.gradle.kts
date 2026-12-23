@@ -13,12 +13,27 @@ android {
         applicationId = "com.my.kizzy"
         versionCode = libs.versions.version.code.get().toInt()
         versionName = libs.versions.version.name.get()
+        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
     }
+    // Public test key, exclusively for repeatable debug builds. Never use for releases.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+            isShrinkResources = true
+            isMinifyEnabled = true
+        }
         release {
             isShrinkResources = true
             isMinifyEnabled = true
@@ -42,6 +57,8 @@ android {
     }
 }
 dependencies {
+    implementation(files(rootProject.layout.projectDirectory.file("data/build/generated/discord-sdk/discord_partner_sdk.aar"))
+        .builtBy(":data:prepareDiscordSdk"))
     implementation (projects.domain)
     implementation (projects.data)
     implementation (projects.theme)

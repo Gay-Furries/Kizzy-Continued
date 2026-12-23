@@ -53,20 +53,10 @@ class GetCurrentPlayingMediaAll @Inject constructor(
         val position = playback?.position
         val playbackState = playback?.state
 
-        val timestamps = if (duration != 0L && playbackState == PlaybackState.STATE_PLAYING) {
-            val start = System.currentTimeMillis() - (position ?: 0L)
-            Timestamps(start = start, end = start + duration)
-        } else null
+        val timestamps = playbackTimestamps(playback, duration)
 
         val album = metadataResolver.getAlbum(metadata)
-        val coverArt = metadataResolver.getCoverArt(metadata)?.let { bitmap ->
-            RpcImage.BitmapImage(
-                context = context,
-                bitmap = bitmap,
-                packageName = packageName,
-                title = "${metadataResolver.getAlbumArtists(metadata)}|${album ?: "unknown"}|$title"
-            )
-        }
+        val coverArt = metadataResolver.getCoverImage(metadata, packageName, title)
 
         return RichMediaMetadata(
             appName = AppUtils.getAppName(packageName),
@@ -80,6 +70,7 @@ class GetCurrentPlayingMediaAll @Inject constructor(
             playbackState = playbackState,
             duration = duration,
             position = position,
+            pausedState = pausedMediaState(null, playback),
             timestamps = timestamps
         )
     }
@@ -97,5 +88,6 @@ data class RichMediaMetadata(
     val playbackState: Int? = null,
     val duration: Long? = null,
     val position: Long? = null,
+    val pausedState: String? = null,
     val timestamps: Timestamps? = null,
 )

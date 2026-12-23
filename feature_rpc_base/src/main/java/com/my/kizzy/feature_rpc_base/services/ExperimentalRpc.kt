@@ -25,6 +25,9 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
+import com.my.kizzy.data.get_current_data.media.mediaActivityType
 import com.my.kizzy.data.get_current_data.app.GetCurrentlyRunningApp
 import com.my.kizzy.data.get_current_data.media.GetCurrentPlayingMediaAll
 import com.my.kizzy.data.get_current_data.media.RichMediaMetadata
@@ -47,7 +50,6 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
 
@@ -261,10 +263,13 @@ class ExperimentalRpc : Service() {
             logger.d(TAG, "Processing Rich Media Context")
             finalName = processor.process(templateName) ?: richMediaInfo?.appName
             finalDetails = processor.process(templateDetails) ?: richMediaInfo?.title
-            finalState = processor.process(templateState) ?: richMediaInfo?.artist
+            val mediaState = processor.process(templateState) ?: richMediaInfo?.artist
+            finalState = richMediaInfo?.pausedState?.let { paused ->
+                if (mediaState.isNullOrBlank()) paused else "$paused · $mediaState"
+            } ?: mediaState
 
             finalLargeImage = when {
-                Prefs[Prefs.EXPERIMENTAL_RPC_SHOW_COVER_ART, true] -> richMediaInfo?.coverArt
+                Prefs[Prefs.EXPERIMENTAL_RPC_SHOW_COVER_ART, true] && richMediaInfo?.coverArt != null -> richMediaInfo.coverArt
                 Prefs[Prefs.EXPERIMENTAL_RPC_SHOW_APP_ICON, false] -> richMediaInfo?.appIcon
                 else -> null
             }
@@ -307,6 +312,12 @@ class ExperimentalRpc : Service() {
             return
         }
 
+        val configuredType = appActivityTypes[effectivePackageName]
+        val activityType = if (currentContextIsMedia) {
+            configuredType?.takeIf { it == 2 || it == 3 }
+                ?: mediaActivityType(effectivePackageName, richMediaInfo?.appName)
+        } else configuredType ?: 0
+
         val rpcDataIsEmpty =
             finalName.isNullOrEmpty() && finalDetails.isNullOrEmpty() && finalState.isNullOrEmpty()
 
@@ -326,7 +337,7 @@ class ExperimentalRpc : Service() {
             kizzyRPC.updateRPC(
                 commonRpc = CommonRpc(
                     name = finalName ?: "",
-                    type = appActivityTypes[effectivePackageName] ?: 0,
+                    type = activityType,
                     details = finalDetails,
                     state = finalState,
                     largeImage = finalLargeImage,
@@ -354,7 +365,7 @@ class ExperimentalRpc : Service() {
 
             kizzyRPC.apply {
                 setName(finalName)
-                setType(appActivityTypes[effectivePackageName] ?: 0)
+                setType(activityType)
                 setStatus(Prefs[Prefs.CUSTOM_ACTIVITY_STATUS, "dnd"])
                 setDetails(finalDetails)
                 setState(finalState)
@@ -407,20 +418,19 @@ class ExperimentalRpc : Service() {
             return
         }
         logger.d(TAG, "Active media sessions changed")
-        if (isEvent) runBlocking { delay(1500) }
-
-        currentMediaController?.unregisterCallback(mediaControllerCallback)
-        currentMediaController = null
-
-        if (mediaSessions?.isNotEmpty() == true) {
-            currentMediaController = mediaSessions.firstOrNull {
+        scope.coroutineContext.cancelChildren()
+        scope.launch {
+            if (isEvent) delay(1500)
+            val sessions = if (isEvent) mediaSessionManager.getActiveSessions(
+                ComponentName(this@ExperimentalRpc, NotificationListener::class.java)
+            ) else mediaSessions
+            currentMediaController?.unregisterCallback(mediaControllerCallback)
+            currentMediaController = sessions?.firstOrNull {
                 enabledExperimentalApps.contains(it.packageName)
             }
-            currentMediaController?.registerCallback(mediaControllerCallback)
+            currentMediaController?.registerCallback(mediaControllerCallback, Handler(Looper.getMainLooper()))
+            updateMediaPresence()
         }
-
-        scope.coroutineContext.cancelChildren()
-        scope.launch { updateMediaPresence() }
     }
 
     private suspend fun updateMediaPresence() {

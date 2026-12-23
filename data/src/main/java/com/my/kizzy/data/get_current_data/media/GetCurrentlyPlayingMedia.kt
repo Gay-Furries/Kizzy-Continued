@@ -108,28 +108,19 @@ class GetCurrentPlayingMedia @Inject constructor(
                 if (Prefs[Prefs.MEDIA_RPC_ALBUM_NAME, false])
                 metadata?.let { metadataResolver.getAlbum(it) }
                 else null
-            val bitmap = metadata?.let { metadataResolver.getCoverArt(it) }
-            duration?.let {
-                if (it != 0L && mediaController.playbackState?.state == PlaybackState.STATE_PLAYING) timestamps = Timestamps(
-                    end = System.currentTimeMillis() + duration - (mediaController.playbackState?.position ?: 0L),
-                    start = System.currentTimeMillis() - (mediaController.playbackState?.position ?: 0L)
-                )
-            }
+            timestamps = playbackTimestamps(playback, duration ?: 0L)
             if (title != null) {
+                val coverArt = metadata?.let {
+                    metadataResolver.getCoverImage(it, mediaController.packageName, title)
+                }
                 largeIcon =
                     if (Prefs[Prefs.MEDIA_RPC_APP_ICON, false]) RpcImage.ApplicationIcon(
                         mediaController.packageName, context
                     ) else null
-                if (bitmap != null) {
+                if (coverArt != null) {
                     smallIcon = largeIcon
                     smallText = appName
-                    largeIcon = RpcImage.BitmapImage(
-                        context = context,
-                        bitmap = bitmap,
-                        packageName = mediaController.packageName,
-                        // <Main artist>|<Album>|<Title>
-                        title = "${metadata.let { metadataResolver.getAlbumArtists(it) }}|${metadata.let { metadataResolver.getAlbum(it) }?: "unknown"}|${title}"
-                    )
+                    largeIcon = coverArt
                 }
 
                 if (Prefs[Prefs.MEDIA_RPC_SHOW_PLAYBACK_STATE, false]) {
@@ -140,8 +131,9 @@ class GetCurrentPlayingMedia @Inject constructor(
                 return if (Prefs[Prefs.MEDIA_RPC_SHOW_SONG_AS_TITLE, false]) {
                     CommonRpc(
                         name = title,
+                        type = mediaActivityType(mediaController.packageName, appName),
                         details = author,
-                        state = album,
+                        state = pausedMediaState(album, playback),
                         largeImage = largeIcon,
                         smallImage = smallIcon,
                         largeText = appName,
@@ -152,8 +144,9 @@ class GetCurrentPlayingMedia @Inject constructor(
                 } else {
                     CommonRpc(
                         name = appName,
+                        type = mediaActivityType(mediaController.packageName, appName),
                         details = title,
-                        state = author,
+                        state = pausedMediaState(author, playback),
                         largeImage = largeIcon,
                         smallImage = smallIcon,
                         largeText = album,
