@@ -13,6 +13,7 @@
 package com.my.kizzy.data.repository
 
 import com.my.kizzy.data.remote.ApiService
+import com.my.kizzy.data.remote.GitHubContributor
 import com.my.kizzy.data.remote.GamesResponse
 import com.my.kizzy.data.remote.ImgurApiService
 import com.my.kizzy.data.remote.toGame
@@ -59,7 +60,9 @@ class KizzyRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getContributors(): List<Contributor> {
-        return api.getContributors().getOrNull()?.body() ?: emptyList()
+        return api.getContributors().getOrNull()?.body<List<GitHubContributor>>()
+            ?.map { Contributor(avatar = it.avatarUrl, name = it.login, url = it.htmlUrl) }
+            ?: emptyList()
     }
 
     override suspend fun checkForUpdate(): Release {

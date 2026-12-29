@@ -21,6 +21,8 @@ import io.ktor.client.request.setBody
 import io.ktor.client.request.url
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import java.io.File
 import javax.inject.Inject
 
@@ -64,7 +66,8 @@ class ApiService @Inject constructor(
 
     suspend fun getContributors() = runCatching {
         client.get {
-            url("$baseUrl/contributors")
+            url("$githubBaseUrl/repos/Gay-Furries/Kizzy-Continued/contributors")
+            parameter("per_page", 100)
         }
     }
 
@@ -74,3 +77,10 @@ class ApiService @Inject constructor(
         }
     }
 }
+
+@Serializable
+data class GitHubContributor(
+    @SerialName("login") val login: String = "",
+    @SerialName("avatar_url") val avatarUrl: String = "",
+    @SerialName("html_url") val htmlUrl: String = "",
+)
