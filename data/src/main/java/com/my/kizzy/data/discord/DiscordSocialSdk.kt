@@ -14,4 +14,5 @@ internal object DiscordSocialSdk {
     external fun nativeClear()
     external fun nativeStop()
     external fun nativePoll(): String?
+    external fun nativeTakeResult(): String?
 }

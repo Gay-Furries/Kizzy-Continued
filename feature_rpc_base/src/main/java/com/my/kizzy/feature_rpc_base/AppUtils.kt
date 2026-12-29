@@ -16,6 +16,7 @@ package com.my.kizzy.feature_rpc_base
 
 import android.app.ActivityManager
 import android.content.Context
+import android.os.SystemClock
 import com.my.kizzy.feature_rpc_base.services.AppDetectionService
 import com.my.kizzy.feature_rpc_base.services.CustomRpcService
 import com.my.kizzy.feature_rpc_base.services.ExperimentalRpc
@@ -25,6 +26,8 @@ import javax.inject.Singleton
 @Singleton
 object AppUtils {
     private lateinit var activityManager: ActivityManager
+    private var lastServiceCheck = 0L
+    private var runningServices: Set<String> = emptySet()
     fun init(context: Context) {
         activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
     }
@@ -44,12 +47,16 @@ object AppUtils {
         return checkForRunningService<ExperimentalRpc>()
     }
     private inline fun <reified T : Any> checkForRunningService(): Boolean {
-        for (runningServiceInfo in activityManager.getRunningServices(
-            Int.MAX_VALUE
-        )) {
-            if (T::class.java.name == runningServiceInfo.service.className)
-                return true
+        return T::class.java.name in currentRunningServices()
+    }
+
+    private fun currentRunningServices(): Set<String> {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastServiceCheck >= 750L || lastServiceCheck == 0L) {
+            runningServices = activityManager.getRunningServices(64)
+                .mapTo(mutableSetOf()) { it.service.className }
+            lastServiceCheck = now
         }
-        return false
+        return runningServices
     }
 }
