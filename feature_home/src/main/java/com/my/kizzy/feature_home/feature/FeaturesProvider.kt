@@ -151,12 +151,6 @@ fun homeFeaturesProvider(
             showSwitch = hasUsageAccess.value && hasNotificationAccess.value && userVerified,
             tooltipText = stringResource(id = R.string.main_experimentalRpc_details),
             featureDocsLink = ToolTipContent.EXPERIMENTAL_RPC_DOCS_LINK
-        ),
-        HomeFeature(
-            title = stringResource(id = R.string.main_comingSoon),
-            icon = R.drawable.ic_info,
-            shape = RoundedCornerShape(20.dp, 44.dp, 20.dp, 44.dp),
-            showSwitch = false
         )
     )
 }
