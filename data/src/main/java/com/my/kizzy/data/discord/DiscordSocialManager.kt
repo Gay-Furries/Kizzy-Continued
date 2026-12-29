@@ -123,11 +123,12 @@ class DiscordSocialManager @Inject constructor(
             try {
                 var result = DiscordSocialSdk.nativePoll()
                 var processed = 0
-                while (result != null && processed++ < 32) {
+                while (result != null) {
                     handleNativeEvent(result)
+                    if (++processed == 32) break
                     result = DiscordSocialSdk.nativeTakeResult()
                 }
-                if (started) mainHandler.postDelayed(this, if (result != null) 0L else CALLBACK_POLL_INTERVAL_MS)
+                if (started) mainHandler.postDelayed(this, if (processed == 32) 0L else CALLBACK_POLL_INTERVAL_MS)
             } catch (error: Throwable) {
                 logger.e(TAG, "SDK callback pump failed: ${error.message}")
                 handleNativeFailure(error)
