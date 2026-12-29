@@ -37,10 +37,11 @@ class MediaScreenViewModel @Inject constructor(
     }
 
     private fun getInstalledApps() {
-        viewModelScope.launch(context = Dispatchers.Default) {
+        viewModelScope.launch(context = Dispatchers.IO) {
+            val enabled = Prefs.getEnabledMediaApps()
             val appList = getInstalledApps(
                 context = context,
-                isEnabled = Prefs::isMediaAppEnabled
+                isEnabled = enabled::contains
             ).sortedBy { !it.isChecked }
             val enabledApps = appList.associate { it.pkg to it.isChecked }
             _state.update {

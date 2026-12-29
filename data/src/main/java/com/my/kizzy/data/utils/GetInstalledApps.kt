@@ -13,7 +13,7 @@
 package com.my.kizzy.data.utils
 
 import android.content.Context
-import android.content.pm.PackageManager
+import android.content.Intent
 
 data class AppsInfo(
     val name: String,
@@ -26,10 +26,13 @@ fun getInstalledApps(
     isEnabled: (String) -> Boolean,
 ): List<AppsInfo> {
     val pm = context.packageManager
-    val installedApps = pm.getInstalledApplications(PackageManager.GET_GIDS)
-    val appDetailsList = installedApps
+    val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+    val infoIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_INFO)
+    val launchable = pm.queryIntentActivities(launcherIntent, 0) + pm.queryIntentActivities(infoIntent, 0)
+    return launchable
         .asSequence()
-        .filter { pm.getLaunchIntentForPackage(it.packageName) != null }
+        .mapNotNull { it.activityInfo?.applicationInfo }
+        .distinctBy { it.packageName }
         .map { app ->
             AppsInfo(
                 name = app.loadLabel(pm).toString(),
@@ -39,5 +42,4 @@ fun getInstalledApps(
         }
         .sortedBy { it.name }
         .toList()
-    return appDetailsList
 }

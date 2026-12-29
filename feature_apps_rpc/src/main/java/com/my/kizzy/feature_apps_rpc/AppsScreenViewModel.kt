@@ -38,10 +38,11 @@ class AppsScreenViewModel @Inject constructor(
     }
 
     fun getInstalledApps() {
-        viewModelScope.launch(context = Dispatchers.Default) {
+        viewModelScope.launch(context = Dispatchers.IO) {
+            val enabled = Prefs.getEnabledApps()
             val appList = getInstalledApps(
                 context = context,
-                isEnabled = Prefs::isAppEnabled
+                isEnabled = enabled::contains
             ).sortedBy { !it.isChecked }
             val enabledApps = appList.associate { it.pkg to it.isChecked }
             _state.update {

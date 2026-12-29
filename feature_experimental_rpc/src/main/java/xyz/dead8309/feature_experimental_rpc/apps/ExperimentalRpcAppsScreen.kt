@@ -56,6 +56,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -77,22 +78,25 @@ import com.my.kizzy.resources.R
 import com.my.kizzy.ui.components.BackButton
 import com.my.kizzy.ui.components.KSwitch
 import com.my.kizzy.ui.components.SearchBar
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import xyz.dead8309.feature_experimental_rpc.UiEvent
 import xyz.dead8309.feature_experimental_rpc.UiState
 
 @Composable
 private fun loadAppIcon(packageName: String): ImageBitmap? {
     val context = LocalContext.current
-    return remember(packageName) {
-        try {
-            val pm = context.packageManager
-            val drawable = pm.getApplicationIcon(packageName)
-            val bitmap = drawable.toBitmap(72, 72)
-            bitmap.asImageBitmap()
-        } catch (_: Exception) {
-            null
+    val icon by produceState<ImageBitmap?>(initialValue = null, key1 = packageName) {
+        value = withContext(Dispatchers.IO) {
+            try {
+                val drawable = context.packageManager.getApplicationIcon(packageName)
+                drawable.toBitmap(72, 72).asImageBitmap()
+            } catch (_: Exception) {
+                null
+            }
         }
     }
+    return icon
 }
 
 @Composable
@@ -176,7 +180,7 @@ fun ExperimentalRpcAppsScreen(
                         searchText.isEmpty() ||
                                 it.name.contains(searchText, ignoreCase = true) ||
                                 it.pkg.contains(searchText, ignoreCase = true)
-                    }) { app ->
+                    }, key = { it.pkg }) { app ->
                         val isChecked = state.enabledApps[app.pkg] ?: false
                         val selectedTypeId = state.appActivityTypes[app.pkg] ?: 0
                         val selectedType = Constants.ACTIVITY_TYPE.entries
@@ -330,4 +334,3 @@ fun ExperimentalRpcAppsScreen(
         }
     }
 }
-

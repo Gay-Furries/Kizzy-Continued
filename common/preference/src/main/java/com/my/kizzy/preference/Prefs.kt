@@ -50,10 +50,17 @@ object Prefs {
     }
 
     fun isAppEnabled(packageName: String?): Boolean {
-        val apps = get(ENABLED_APPS, "[]")
-        val enabledPackages: ArrayList<String> = Json.decodeFromString(apps)
-        return enabledPackages.contains(packageName)
+        return packageName != null && packageName in getEnabledApps()
     }
+
+    fun getEnabledApps(): Set<String> = Json.decodeFromString<List<String>>(get(ENABLED_APPS, "[]")).toSet()
+
+    fun getEnabledMediaApps(): Set<String> = Json.decodeFromString<List<String>>(
+        get(ENABLED_MEDIA_APPS, Json.encodeToString(predefinedMediaApps))
+    ).toSet()
+
+    fun getEnabledExperimentalApps(): Set<String> =
+        Json.decodeFromString<List<String>>(get(ENABLED_EXPERIMENTAL_APPS, "[]")).toSet()
 
     fun saveToPrefs(pkg: String) {
         val apps = get(ENABLED_APPS, "[]")
@@ -73,9 +80,7 @@ object Prefs {
      * @param packageName The package name of the app to check
      */
     fun isMediaAppEnabled(packageName: String?): Boolean {
-        val apps = get(ENABLED_MEDIA_APPS, Json.encodeToString(predefinedMediaApps))
-        val enabledPackages: ArrayList<String> = Json.decodeFromString(apps)
-        return enabledPackages.contains(packageName)
+        return packageName != null && packageName in getEnabledMediaApps()
     }
 
     /**
@@ -290,9 +295,7 @@ object Prefs {
     }
 
     fun isExperimentalAppEnabled(packageName: String?): Boolean {
-        val apps = get(ENABLED_EXPERIMENTAL_APPS, "[]")
-        val enabledPackages: ArrayList<String> = Json.decodeFromString(apps)
-        return enabledPackages.contains(packageName)
+        return packageName != null && packageName in getEnabledExperimentalApps()
     }
 
     fun saveExperimentalAppToPrefs(pkg: String) {
