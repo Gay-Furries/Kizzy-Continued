@@ -50,6 +50,13 @@ internal object DiscordSdkInstaller {
     val architecture: String
         get() = deviceAbi() ?: "Unsupported"
 
+    /** Fast startup check; downloaded files are checksum-verified and made read-only at install time. */
+    fun isInstalled(filesDir: File): Boolean {
+        val asset = deviceAbi()?.let(assets::get) ?: return false
+        val library = File(File(filesDir, DIRECTORY_NAME), LIBRARY_NAME)
+        return library.isFile && library.length() == asset.size && !library.canWrite()
+    }
+
     private fun deviceAbi(): String? {
         val processIs64Bit = Process.is64Bit()
         return Build.SUPPORTED_ABIS.firstOrNull { abi ->

@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
 import android.net.Uri
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
@@ -67,7 +68,8 @@ class MainActivity : AppCompatActivity() {
         }
         handleOAuthIntent(intent)
         setContent {
-            var sdkInstalled by remember { mutableStateOf(false) }
+            val sdkInstalledBeforeLaunch = remember { DiscordSdkInstaller.isInstalled(filesDir) }
+            var sdkInstalled by remember { mutableStateOf(sdkInstalledBeforeLaunch) }
             var installError by remember { mutableStateOf<String?>(null) }
             var installAttempt by remember { mutableStateOf(0) }
             LaunchedEffect(installAttempt) {
@@ -83,6 +85,13 @@ class MainActivity : AppCompatActivity() {
                     sdkInstalled = true
                 } catch (error: Exception) {
                     installError = error.message ?: "SDK installation failed"
+                    if (sdkInstalledBeforeLaunch) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Discord SDK initialization failed: $installError",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
                 }
             }
             if (!sdkInstalled) {

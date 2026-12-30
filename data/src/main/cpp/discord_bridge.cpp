@@ -393,11 +393,16 @@ Java_com_my_kizzy_data_discord_DiscordSocialSdk_nativeStop(JNIEnv*, jobject) {
 }
 
 extern "C" JNIEXPORT jstring JNICALL
-Java_com_my_kizzy_data_discord_DiscordSocialSdk_nativePoll(JNIEnv* env, jobject) {
-    discordpp::RunCallbacks();
+Java_com_my_kizzy_data_discord_DiscordSocialSdk_nativeTakeResult(JNIEnv* env, jobject) {
     std::lock_guard<std::mutex> lock(resultsMutex);
     if (results.empty()) return nullptr;
     auto result = results.front();
     results.pop();
     return env->NewStringUTF(result.c_str());
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_my_kizzy_data_discord_DiscordSocialSdk_nativePoll(JNIEnv* env, jobject receiver) {
+    discordpp::RunCallbacks();
+    return Java_com_my_kizzy_data_discord_DiscordSocialSdk_nativeTakeResult(env, receiver);
 }

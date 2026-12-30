@@ -52,10 +52,11 @@ class ExperimentalRpcViewmodel @Inject constructor(
     }
 
     private fun loadInstalledApps() {
-        viewModelScope.launch(Dispatchers.Default) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val enabled = Prefs.getEnabledExperimentalApps()
             val appList = getInstalledApps(
                 context = context,
-                isEnabled = Prefs::isExperimentalAppEnabled
+                isEnabled = enabled::contains
             )
             val enabledApps = appList.associate { it.pkg to it.isChecked }
             val savedActivityTypes = Prefs.getAppActivityTypes()

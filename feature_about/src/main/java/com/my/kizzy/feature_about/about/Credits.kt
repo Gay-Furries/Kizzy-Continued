@@ -68,6 +68,7 @@ const val materialColor = "https://github.com/material-foundation/material-color
 const val nintendoRepo = "https://github.com/ninstar/Rich-Presence-U"
 const val XboxRpc = "https://github.com/MrCoolAndroid/Xbox-Rich-Presence-Discord"
 const val monet = "https://github.com/Kyant0/Monet"
+const val kizzyContinuedContributors = "https://github.com/Gay-Furries/Kizzy-Continued/graphs/contributors"
 
 val creditsList = listOf(
     Credit("Read You", GPL_V3, readYou),
@@ -116,6 +117,14 @@ fun Credits(state: CreditScreenState, onBackPressed: () -> Unit) {
                     description = item.license
                 ) {
                     openUrl(item.url)
+                }
+            }
+            item {
+                CreditItem(
+                    title = "Kizzy Continued contributors",
+                    description = "Gay-Furries/Kizzy-Continued"
+                ) {
+                    openUrl(kizzyContinuedContributors)
                 }
             }
             item {

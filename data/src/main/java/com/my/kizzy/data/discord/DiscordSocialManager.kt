@@ -79,6 +79,7 @@ class DiscordSocialManager @Inject constructor(
         private const val FALLBACK_PRESENCE_SCOPES = "openid sdk.social_layer_presence"
         private const val REFRESH_SKEW_MS = 60_000L
         private const val PRESENCE_TIMEOUT_MS = 15_000L
+        private const val CALLBACK_POLL_INTERVAL_MS = 200L
         private const val LIBRARY_RELATIVE_PATH = "discord-sdk/libdiscord_partner_sdk.so"
     }
 
@@ -121,11 +122,13 @@ class DiscordSocialManager @Inject constructor(
             if (!started) return
             try {
                 var result = DiscordSocialSdk.nativePoll()
+                var processed = 0
                 while (result != null) {
                     handleNativeEvent(result)
-                    result = DiscordSocialSdk.nativePoll()
+                    if (++processed == 32) break
+                    result = DiscordSocialSdk.nativeTakeResult()
                 }
-                if (started) mainHandler.postDelayed(this, 50L)
+                if (started) mainHandler.postDelayed(this, if (processed == 32) 0L else CALLBACK_POLL_INTERVAL_MS)
             } catch (error: Throwable) {
                 logger.e(TAG, "SDK callback pump failed: ${error.message}")
                 handleNativeFailure(error)

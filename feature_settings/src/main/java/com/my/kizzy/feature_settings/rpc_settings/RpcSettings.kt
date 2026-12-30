@@ -33,7 +33,6 @@ import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Pin
 import androidx.compose.material.icons.filled.SmartButton
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Tune
@@ -96,16 +95,12 @@ fun RpcSettings(onBackPressed: () -> Boolean) {
     var showActivityStatusDialog by remember {
         mutableStateOf(false)
     }
-    var showApplicationIdDialog by remember {
-        mutableStateOf(false)
-    }
     var showImgurClientIdDialog by remember {
         mutableStateOf(false)
     }
     var setLastRunRpcConfigOption by remember {
         mutableStateOf(Prefs[Prefs.APPLY_FIELDS_FROM_LAST_RUN_RPC, false])
     }
-    var customApplicationId by remember { mutableStateOf(Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, ""]) }
     var imgurClientId by remember { mutableStateOf(Prefs[Prefs.IMGUR_CLIENT_ID, Constants.IMGUR_CLIENT_ID]) }
 
     Scaffold(modifier = Modifier.fillMaxSize(), topBar = {
@@ -182,16 +177,6 @@ fun RpcSettings(onBackPressed: () -> Boolean) {
                     setLastRunRpcConfigOption = !setLastRunRpcConfigOption
                     Prefs[Prefs.APPLY_FIELDS_FROM_LAST_RUN_RPC] = setLastRunRpcConfigOption
                 }
-            }
-            item {
-                SettingItem(
-                    title = stringResource(id = R.string.custom_application_id),
-                    description = stringResource(id = R.string.custom_application_id_desc),
-                    icon = Icons.Default.Pin
-                ) {
-                    showApplicationIdDialog = true
-                }
-
             }
             item {
                 Subtitle(text = stringResource(id = R.string.advance_settings))
@@ -415,48 +400,6 @@ fun RpcSettings(onBackPressed: () -> Boolean) {
             )
         }
 
-        if (showApplicationIdDialog) {
-            AlertDialog(
-                onDismissRequest = {
-                    showApplicationIdDialog = false
-                },
-                title = { Text("Application ID") },
-                text = {
-                    Column {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        RpcField(
-                            value = customApplicationId,
-                            label = R.string.application_id,
-                            isError = customApplicationId.length !in Constants.MAX_APPLICATION_ID_LENGTH_RANGE || !customApplicationId.all { it.isDigit() },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            onValueChange = { newText ->
-                                if (newText.length <= Constants.MAX_APPLICATION_ID_LENGTH_RANGE.last && newText.all { it.isDigit() }) {
-                                    customApplicationId = newText
-                                }
-                            }
-                        )
-                    }
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            if (customApplicationId.length !in Constants.MAX_APPLICATION_ID_LENGTH_RANGE || !customApplicationId.all { it.isDigit() }) {
-                                Toast.makeText(
-                                    context,
-                                    "Please enter a valid Application ID",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            } else {
-                                Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID] = customApplicationId
-                                showApplicationIdDialog = false
-                            }
-                        }
-                    ) {
-                        Text(stringResource(R.string.save))
-                    }
-                },
-            )
-        }
 
         if (showImgurClientIdDialog) {
             AlertDialog(
